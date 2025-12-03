@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Para Zulmy</title>
+<style>
+  :root{
+    --bg:#000;
+    --text:#fff;
+    --accent:#ff4da6;
+  }
+  html,body{
+    height:100%;
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: Inter, Arial, sans-serif;
+    overflow:hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Mensaje central y frase inferior */
+  #mensaje {
+    position: fixed;
+    top:50%;
+    left:50%;
+    transform: translate(-50%,-50%);
+    font-size: 40px;
+    color: white;
+    text-shadow: 0 0 14px rgba(255,0,80,0.8);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .35s ease;
+    text-align:center;
+    z-index: 30;
+  }
+  #muñequita {
+    position: fixed;
+    bottom: 12px;
+    width:100%;
+    text-align:center;
+    color: #ffb6da;
+    font-size:20px;
+    text-shadow: 0 0 10px rgba(255,0,80,0.35);
+    z-index: 20;
+  }
+
+  /* Corazones y flores (elementos que caen) */
+  .falling {
+    position: fixed;
+    pointer-events: none;
+    user-select: none;
+    will-change: transform, opacity;
+    z-index:10;
+    animation-timing-function: linear;
+  }
+
+  /* Animación genérica de caída */
+  @keyframes fallDown {
+    0% { transform: translateY(-20vh) rotate(0deg); opacity:1; }
+    100% { transform: translateY(120vh) rotate(360deg); opacity:0; }
+  }
+
+  /* Botón especial */
+  .special-btn {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 50;
+    padding: 16px 22px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(90deg,#ff6fa8,#ff3d7a);
+    color: white;
+    font-weight: 700;
+    font-size:16px;
+    cursor:pointer;
+    box-shadow: 0 8px 30px rgba(255,77,135,0.35);
+    outline: none;
+    transform: translateZ(0);
+    transition: transform .12s ease;
+  }
+  .special-btn:active { transform: translateY(2px); }
+
+  /* Brillo animado alrededor del botón */
+  .glow {
+    position: absolute;
+    left:-8px; right:-8px; top:-8px; bottom:-8px;
+    border-radius: 999px;
+    z-index: -1;
+    background: radial-gradient(closest-side, rgba(255,109,155,0.35), transparent 40%);
+    filter: blur(8px);
+    animation: pulseGlow 2.2s infinite;
+  }
+  @keyframes pulseGlow {
+    0% { transform: scale(.98); opacity: .9; }
+    50% { transform: scale(1.06); opacity: .6; }
+    100% { transform: scale(.98); opacity: .9; }
+  }
+
+  /* Ajustes para asegurar visibilidad */
+  .ui-layer { z-index: 100; }
+</style>
+</head>
+<body>
+
+<div id="mensaje">Te amo, Zulmy ❤️</div>
+<div id="muñequita">Mi muñequita</div>
+
+<!-- Botón especial -->
+<button id="botonFlores" class="special-btn ui-layer">
+  🌻 Flores para ti
+  <span class="glow" aria-hidden="true"></span>
+</button>
+
+<!-- Audio: pon aquí el archivo 3AM-por-ti.mp3 en la misma carpeta -->
+<audio id="musica" src="3AM-por-ti.mp3" loop preload="auto"></audio>
+
+<script>
+  // --- CONFIG ---
+  const HEART_INTERVAL = 300;      // ms entre corazones
+  const HEART_DURATION = 6000;     // ms antes de eliminar
+  const FLOWER_DURATION = 7000;
+  // --------------
+
+  // Crea un elemento "emoji" que cae (corazón, flor, girasol...)
+  function crearFalling(emoji, size=28, duration=5000, left=null, spin=true){
+    const el = document.createElement('div');
+    el.className = 'falling';
+    el.textContent = emoji;
+    el.style.fontSize = size + 'px';
+    const startLeft = (left !== null) ? left : (Math.random() * 90 + 5);
+    el.style.left = startLeft + 'vw';
+    const drift = (Math.random() - 0.5) * 15; // pequeña deriva horizontal
+    const rotateDeg = (spin ? (Math.random()*360 - 180) : 0);
+    const dur = duration + Math.random()*1200;
+
+    el.style.animation = `fallDown ${dur}ms linear forwards`;
+    el.style.transform = `translateY(-20vh) rotate(${rotateDeg}deg)`;
+    el.style.opacity = 1;
+    el.style.willChange = 'transform, opacity';
+
+    // pequeña oscilación con transform translateX via setInterval:
+    let t = 0;
+    const sway = setInterval(()=> {
+      t += 0.02;
+      el.style.transform = `translate(${Math.sin(t)*drift}px, 0) translateY(0) rotate(${rotateDeg + t*30}deg)`;
+    }, 40);
+
+    document.body.appendChild(el);
+
+    setTimeout(()=> {
+      clearInterval(sway);
+      el.remove();
+    }, Math.max(dur, 2000) + 100);
+
+    return el;
+  }
+
+  // Corazones que caen constantemente
+  function crearCorazon(){
+    crearFalling('❤️', 22 + Math.random()*26, 3000 + Math.random()*4000);
+  }
+
+  const heartTimer = setInterval(crearCorazon, HEART_INTERVAL);
+
+  // Mostrar mensaje temporal al tocar/clic
+  function mostrarMensaje(){
+    const msg = document.getElementById('mensaje');
+    msg.style.opacity = 1;
+    setTimeout(()=> { msg.style.opacity = 0; }, 1800);
+  }
+
+  document.addEventListener('click', (e)=>{
+    // si clic normal: mensaje + algunos corazones extra
+    mostrarMensaje();
+    for(let i=0;i<5;i++) crearCorazon();
+  }, {passive:true});
+
+  // --- Botón especial: girasoles + flores rosas ---
+  const boton = document.getElementById('botonFlores');
+  const musica = document.getElementById('musica');
+
+  function lanzarFloresMasivas(count=18){
+    // alterna girasoles y flores rosas
+    for(let i=0;i<count;i++){
+      const left = Math.random()*80 + 8;
+      const isSun = (i % 2 === 0);
+      const emoji = isSun ? '🌻' : '🌸';
+      const size = isSun ? (28 + Math.random()*36) : (20 + Math.random()*30);
+      crearFalling(emoji, size, FLOWER_DURATION + Math.random()*2000, left, true);
+    }
+  }
+
+  // Brillo visual: ya por CSS; aqui reproducir audio y lanzar flores
+  boton.addEventListener('click', (ev)=>{
+    ev.stopPropagation();
+    // reproducir la musica (si el navegador bloquea autoplay, el click la permitirá)
+    if(musica){
+      const playPromise = musica.play();
+      if(playPromise !== undefined){
+        playPromise.catch(()=> {
+          // no hacemos nada: si falla, el usuario puede volver a presionar para intentar
+        });
+      }
+    }
+
+    // lanzar flores y un pequeño estallido de corazones
+    lanzarFloresMasivas(20);
+    for(let i=0;i<8;i++) crearFalling('❤️', 18 + Math.random()*26, 2200 + Math.random()*1800);
+    mostrarMensaje();
+  });
+
+  // Mejorar experiencia si autoplay está bloqueado:
+  // indicamos al usuario sutilmente que pulse el botón para oír la canción (no intrusivo).
+  // (dejarlo como comentario — ya que no queremos elementos adicionales que tapen la vista).
+
+  // Evitar que solo el botón sea visible en caso de estilos extra o problemas de zoom:
+  document.body.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#000';
+
+  // Añadir unos corazones iniciales para asegurar visibilidad
+  for(let i=0;i<6;i++) setTimeout(crearCorazon, i*120);
+
+</script>
+</body>
+</html>
